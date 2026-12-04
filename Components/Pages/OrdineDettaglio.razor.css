@@ -10,7 +10,7 @@
     gap: 1rem;
     margin-bottom: 2rem;
     padding-bottom: 1rem;
-    border-bottom: 2px solid #e5a629;
+    border-bottom: 2px solid var(--food-mustard);
 }
 
 .ordine-status {
@@ -20,7 +20,7 @@
     margin-bottom: 2rem;
     padding: 1.25rem;
     border: 1px solid var(--food-line);
-    border-radius: 10px;
+    border-radius: 1rem;
     background: var(--food-paper);
 }
 
@@ -49,18 +49,18 @@
 
 .ordine-status__step.is-complete,
 .ordine-status__step.is-current {
-    color: var(--food-teal);
+    color: var(--food-green);
 }
 
 .ordine-status__step.is-complete .ordine-status__dot,
 .ordine-status__step.is-current .ordine-status__dot {
-    border-color: var(--food-teal);
-    background: var(--food-teal);
+    border-color: var(--food-green);
+    background: var(--food-green);
     color: #fff;
 }
 
 .ordine-status__step.is-current .ordine-status__dot {
-    box-shadow: 0 0 0 4px rgba(15, 118, 110, .16);
+    box-shadow: 0 0 0 4px rgba(57, 130, 82, .16);
 }
 
 .ordine-kicker {
@@ -68,7 +68,7 @@
     font-size: 0.8rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #946d20;
+    color: var(--food-red);
     font-weight: 700;
 }
 
@@ -76,16 +76,16 @@
     margin: 0.35rem 0 0;
     font-size: clamp(2rem, 3vw, 2.5rem);
     font-weight: 700;
-    color: #29231f;
+    color: var(--food-charcoal);
 }
 
 .ordine-back-btn {
     border-radius: 8px;
     padding: 0.7rem 1.2rem;
     font-weight: 600;
-    border: 1px solid #eadbc8;
-    background: #fffdf8;
-    color: #29231f;
+    border: 1px solid var(--food-line);
+    background: var(--food-paper);
+    color: var(--food-charcoal);
     transition: all 0.2s ease;
 }
 
@@ -101,16 +101,16 @@
 }
 
 .ordine-card {
-    background: #fff;
-    border: 1px solid #eadbc8;
-    border-radius: 10px;
+    background: var(--food-paper);
+    border: 1px solid var(--food-line);
+    border-radius: 1rem;
     box-shadow: 0 8px 24px rgba(92, 48, 27, 0.08);
     overflow: hidden;
 }
 
 .ordine-card-header {
-    background: #fff1d6;
-    border-bottom: 1px solid #eadbc8;
+    background: #fff0d3;
+    border-bottom: 1px solid var(--food-line);
     padding: 1rem 1.25rem;
 }
 
@@ -140,7 +140,7 @@
 }
 
 .ordine-table thead th {
-    background: #fffaf1;
+    background: #fff8ed;
     color: #74675c;
     font-size: 0.82rem;
     letter-spacing: 0.04em;
@@ -149,7 +149,7 @@
 }
 
 .ordine-table tbody tr:hover {
-    background: #fff7ed;
+    background: #fff0dc;
 }
 
 .ordine-product-name {
@@ -185,7 +185,7 @@
 }
 
 .ordine-total-value {
-    color: #c9362b;
+    color: var(--food-red);
     font-weight: 800;
 }
 
@@ -222,6 +222,15 @@
 }
 
 @media (max-width: 575px) {
+    .ordine-dettaglio-page {
+        padding-top: .75rem;
+    }
+
+    .ordine-status {
+        margin-inline: -.25rem;
+        padding: 1rem .75rem;
+    }
+
     .ordine-table th,
     .ordine-table td {
         padding: 0.75rem 0.8rem;

@@ -11,6 +11,8 @@ public class Prodotto
     public string Categoria { get; set; } = string.Empty;
     // Gioiello, Anello, Orologio, Borsa
 
+    public string RepartoPreparazione { get; set; } = "Cucina";
+
     public decimal Prezzo { get; set; }
 
     public int QuantitaMagazzino { get; set; }

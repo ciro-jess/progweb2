@@ -21,6 +21,12 @@
     </PackageReference>
     <PackageReference Include="QuestPDF" Version="2026.9.0" />
     <PackageReference Include="Radzen.Blazor" Version="11.2.0" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.4.1-pre1" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0-rc.3.26522.148" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="wwwroot\uploads\**\*" Watch="false" />
   </ItemGroup>
 
 </Project>

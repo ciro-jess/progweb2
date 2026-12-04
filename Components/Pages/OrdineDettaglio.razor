@@ -103,6 +103,10 @@
                         
                         <p><strong>Data:</strong> <span>@ordine.DataOrdine.ToString("dd/MM/yyyy HH:mm")</span></p>
                         <p><strong>Ritiro:</strong> <span>@ordine.ModalitaRitiro</span></p>
+                        @if (ordine.ModalitaRitiro == "A casa" && !string.IsNullOrWhiteSpace(ordine.ViaConsegna))
+                        {
+                            <p><strong>Indirizzo:</strong> <span>@ordine.ViaConsegna, @ordine.NumeroCivicoConsegna</span></p>
+                        }
                         @if (!string.IsNullOrWhiteSpace(ordine.NoteOrdine))
                         {
                             <p><strong>Note:</strong> <span>@ordine.NoteOrdine</span></p>

@@ -8,9 +8,9 @@
 .ordini-hero {
     padding: 2rem;
     border-radius: 1.25rem;
-    background: linear-gradient(135deg, #0f172a 0%, #111827 40%, #7c3aed 100%);
+    background: linear-gradient(115deg, #30231e 0%, #8e3424 55%, #c83d28 100%);
     color: #fff;
-    box-shadow: 0 12px 30px rgba(17, 24, 39, 0.18);
+    box-shadow: 0 12px 30px rgba(92, 48, 27, 0.18);
 }
 
 .ordini-hero p {
@@ -35,21 +35,21 @@
 }
 
 .ordini-page .rz-datagrid {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--food-line);
     border-radius: 1rem;
     overflow: hidden;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    box-shadow: var(--food-shadow);
 }
 
 .ordini-page .rz-grid-table th {
-    background: #f8fafc;
-    color: #374151;
+    background: #fff0d3;
+    color: var(--food-charcoal);
     font-weight: 700;
 }
 
 .ordini-page .rz-grid-table td {
     vertical-align: middle;
-    color: #374151;
+    color: var(--food-charcoal);
 }
 
 .ordini-page .btn-primary {
@@ -67,5 +67,11 @@
 @media (max-width: 768px) {
     .ordini-hero {
         padding: 1.25rem;
+    }
+
+    .ordini-hero > .d-flex {
+        align-items: flex-start !important;
+        flex-direction: column;
+        gap: 1rem;
     }
 }

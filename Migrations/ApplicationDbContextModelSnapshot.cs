@@ -393,6 +393,9 @@ namespace OnlineShop.Migrations
                     b.Property<string>("NoteOrdine")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("NumeroCivicoConsegna")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Stato")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -403,6 +406,9 @@ namespace OnlineShop.Migrations
 
                     b.Property<int>("UtenteId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("ViaConsegna")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -573,6 +579,10 @@ namespace OnlineShop.Migrations
 
                     b.Property<int>("QuantitaMagazzino")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("RepartoPreparazione")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

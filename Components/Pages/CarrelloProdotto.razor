@@ -138,13 +138,42 @@
             <div>
                 <p class="ordine-opzioni__eyebrow">Consegna ordine</p>
                 <h2 id="ordine-opzioni-title">Come vuoi riceverlo?</h2>
-                <p class="text-muted mb-0">Scegli il ritiro direttamente al banco del negozio.</p>
+                <p class="text-muted mb-0">Scegli il ritiro direttamente al banco del negozio oppure spedizione a casa tua 
+                    .</p>
             </div>
             <div class="ordine-opzioni__fields">
                 <label class="form-label" for="modalita-ritiro">Modalità</label>
                 <select id="modalita-ritiro" class="form-select" @bind="modalitaRitiro">
                     <option value="Al banco">Ritiro al banco</option>
+                    <option value="A casa"> spedizione  a casa</option>
                 </select>
+                @if (modalitaRitiro == "A casa")
+                {
+                    <div class="ordine-opzioni__address">
+                        <div>
+                            <label class="form-label" for="via-consegna">Via</label>
+                            <InputText id="via-consegna"
+                                       class="form-control"
+                                       @bind-Value="viaConsegna"
+                                       maxlength="120"
+                                       autocomplete="address-line1"
+                                       aria-required="true" />
+                        </div>
+                        <div>
+                            <label class="form-label" for="numero-civico-consegna">Numero civico</label>
+                            <InputText id="numero-civico-consegna"
+                                       class="form-control"
+                                       @bind-Value="numeroCivicoConsegna"
+                                       maxlength="12"
+                                       autocomplete="address-line2"
+                                       aria-required="true" />
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(addressError))
+                    {
+                        <p class="text-danger mb-0" role="alert">@addressError</p>
+                    }
+                }
                 <label class="form-label" for="note-ordine">Note per il banco <span class="text-muted">(opzionale)</span></label>
                 <textarea id="note-ordine" class="form-control" rows="2" maxlength="500" @bind="noteOrdine" placeholder="Es. allergie o indicazioni particolari"></textarea>
             </div>
@@ -183,6 +212,9 @@
     private string? successMessage;
     private const string StatoOrdineInSospeso = "In Sospeso";
     private string modalitaRitiro = "Al banco";
+    private string? viaConsegna;
+    private string? numeroCivicoConsegna;
+    private string? addressError;
     private string? noteOrdine;
 
     private PaymentModel? paymentModal;
@@ -196,6 +228,11 @@
 
     private async Task OpenPaymentModal()
     {
+        if (!ValidateDeliveryAddress())
+        {
+            return;
+        }
+
         if (paymentModal != null)
             await paymentModal.Show();
     }
@@ -567,6 +604,11 @@ private async Task SyncOrdineInSospesoAsync()
     {
         try
         {
+            if (!ValidateDeliveryAddress())
+            {
+                return;
+            }
+
             if (!carrelloProdotti.Any())
             {
                 errorMessage = "Il carrello è vuoto. Aggiungi almeno un prodotto prima di procedere.";
@@ -585,6 +627,8 @@ private async Task SyncOrdineInSospesoAsync()
             }
 
             ordineInSospeso.ModalitaRitiro = modalitaRitiro;
+            ordineInSospeso.ViaConsegna = modalitaRitiro == "A casa" ? viaConsegna!.Trim() : null;
+            ordineInSospeso.NumeroCivicoConsegna = modalitaRitiro == "A casa" ? numeroCivicoConsegna!.Trim() : null;
             ordineInSospeso.NoteOrdine = string.IsNullOrWhiteSpace(noteOrdine) ? null : noteOrdine.Trim();
             ordineInSospeso.Stato = "Pagato";
             ordineInSospeso.DataOrdine = DateTime.Now;
@@ -616,5 +660,40 @@ private async Task SyncOrdineInSospesoAsync()
             errorMessage = "Errore durante il completamento dell'ordine.";
             Console.Error.WriteLine(ex);
         }
+    }
+
+    private bool ValidateDeliveryAddress()
+    {
+        addressError = null;
+        if (modalitaRitiro != "A casa")
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(viaConsegna))
+        {
+            addressError = "Inserisci la via per la consegna a domicilio.";
+            return false;
+        }
+
+        if (viaConsegna.Trim().Length > 120)
+        {
+            addressError = "La via non può superare 120 caratteri.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(numeroCivicoConsegna))
+        {
+            addressError = "Inserisci il numero civico per la consegna a domicilio.";
+            return false;
+        }
+
+        if (numeroCivicoConsegna.Trim().Length > 12)
+        {
+            addressError = "Il numero civico non può superare 12 caratteri.";
+            return false;
+        }
+
+        return true;
     }
 }

@@ -1,22 +1,24 @@
 .page {
-    position: relative;
     display: flex;
+    min-height: 100vh;
     flex-direction: column;
 }
 
 main {
+    min-width: 0;
     flex: 1;
 }
 
 .sidebar {
-    background: #1f2933;
-    border-right: 4px solid var(--food-mustard);
-    box-shadow: 8px 0 24px rgba(31, 41, 51, 0.12);
+    z-index: 10;
+    background: #30231e;
+    border-bottom: 3px solid var(--food-mustard);
+    box-shadow: 0 5px 18px rgba(41, 35, 31, .12);
 }
 
 .top-row {
-    background-color: rgba(255, 253, 248, 0.94);
-    border-bottom: 1px solid #eadbc8;
+    background-color: rgba(255, 253, 249, .94);
+    border-bottom: 1px solid var(--food-line);
     justify-content: flex-end;
     height: 3.5rem;
     display: flex;
@@ -25,7 +27,7 @@ main {
 
     .top-row ::deep a, .top-row ::deep .btn-link {
         white-space: nowrap;
-        margin-left: 1.5rem;
+        margin-left: .5rem;
         text-decoration: none;
     }
 
@@ -54,28 +56,22 @@ main {
     }
 
     .sidebar {
-        width: 250px;
+        width: 16.5rem;
+        min-width: 16.5rem;
         height: 100vh;
         position: sticky;
         top: 0;
+        border-right: 3px solid var(--food-mustard);
+        border-bottom: 0;
     }
 
     .top-row {
         position: sticky;
         top: 0;
-        z-index: 1;
+        z-index: 5;
     }
 
-    .top-row.auth ::deep a:first-child {
-        flex: 1;
-        text-align: right;
-        width: 0;
-    }
-
-    .top-row, article {
-        padding-left: 2.5rem !important;
-        padding-right: 2rem !important;
-    }
+    .top-row, article { padding-left: 1.5rem !important; padding-right: 1.5rem !important; }
 }
 
 @media (max-width: 640.98px) {
@@ -86,6 +82,7 @@ main {
 
     .top-row {
         min-height: 3.25rem;
+        justify-content: flex-end;
     }
 }
 

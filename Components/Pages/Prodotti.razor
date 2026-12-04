@@ -2,9 +2,11 @@
 @attribute [Authorize(Roles = "Admin")]
 @using OnlineShop.Data.Entities
 @using OnlineShop.Components.Shared
+@using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.EntityFrameworkCore
 @rendermode InteractiveServer
 @inject ApplicationDbContext Db
+@inject IWebHostEnvironment Environment
 
 <PageTitle>Prodotti | Ottava Meraviglia</PageTitle>
 
@@ -24,7 +26,9 @@
    {
     <ProdottoForm Product="editingProduct"
                   OnValidSubmit="SaveProduct"
-                  OnCancel="ResetForm" />
+                  OnCancel="ResetForm"
+                  @bind-SelectedImage="selectedImage"
+                  @bind-RemoveCurrentImage="removeCurrentImage" />
    }
     
 
@@ -48,6 +52,7 @@
             <Columns>
                 <RadzenDataGridColumn TItem="Prodotto" Property="Nome" Title="Nome" />
                 <RadzenDataGridColumn TItem="Prodotto" Property="Categoria" Title="Categoria" />
+                <RadzenDataGridColumn TItem="Prodotto" Property="RepartoPreparazione" Title="Reparto" />
                 <RadzenDataGridColumn TItem="Prodotto" Property="Prezzo" Title="Prezzo">
                     <Template Context="prodotto">
                         @prodotto.Prezzo.ToString("C")
@@ -70,6 +75,18 @@
                         }
                     </Template>
                 </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Prodotto" Title="Foto" Sortable="false" Filterable="false" Width="90px">
+                    <Template Context="prodotto">
+                        @if (!string.IsNullOrWhiteSpace(prodotto.ImmagineUrl))
+                        {
+                            <img src="@prodotto.ImmagineUrl" alt="Foto di @prodotto.Nome" class="prodotto-admin-image" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="text-muted">Nessuna</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="Prodotto" Title="Azioni" Sortable="false" Filterable="false" Width="220px">
                     <Template Context="prodotto">
                         <button class="btn btn-sm btn-primary me-2" @onclick="() => EditProduct(prodotto.Id)">Modifica</button>
@@ -87,6 +104,9 @@
     private bool isLoading = true;
     private bool showForm = true; 
     private string? errorMessage;
+    private IBrowserFile? selectedImage;
+    private bool removeCurrentImage;
+    private const long MaxImageSize = 5 * 1024 * 1024;
 
 
     protected override async Task OnInitializedAsync()
@@ -115,6 +135,8 @@
 
     private void CreateNewProduct()
     {
+        selectedImage = null;
+        removeCurrentImage = false;
         editingProduct = new Prodotto
         {
             Disponibile = true,
@@ -145,14 +167,17 @@
             Id = prodotto.Id,
             Nome = prodotto.Nome,
             Categoria = prodotto.Categoria,
+            RepartoPreparazione = prodotto.RepartoPreparazione,
             Descrizione = prodotto.Descrizione,
             Prezzo = prodotto.Prezzo,
             QuantitaMagazzino = prodotto.QuantitaMagazzino,
-           
+            ImmagineUrl = prodotto.ImmagineUrl,
             Personalizzabile = prodotto.Personalizzabile,
             Disponibile = prodotto.Disponibile,
             DataInserimento = prodotto.DataInserimento
         };
+         selectedImage = null;
+         removeCurrentImage = false;
          showForm = true;
          errorMessage = null;
     }
@@ -167,59 +192,205 @@
 
     private async Task SaveProduct(Prodotto product)
     {
+        string? uploadedImageUrl = null;
+        string? oldImageUrl = null;
+        var productSaved = false;
         try
         {
-            if (product.Id == 0)
+            Prodotto? existingProduct = null;
+            if (product.Id != 0)
+            {
+                existingProduct = await Db.Prodotti.FirstOrDefaultAsync(p => p.Id == product.Id);
+                if (existingProduct is null)
+                {
+                    errorMessage = "Prodotto non trovato.";
+                    return;
+                }
+            }
+
+            oldImageUrl = existingProduct?.ImmagineUrl;
+            var imageUrl = product.ImmagineUrl;
+            if (selectedImage is not null)
+            {
+                imageUrl = await SaveProductImageAsync(selectedImage);
+                uploadedImageUrl = imageUrl;
+            }
+            else if (removeCurrentImage)
+            {
+                imageUrl = null;
+            }
+
+            product.ImmagineUrl = imageUrl;
+            if (existingProduct is null)
             {
                 if (product.DataInserimento == default)
                 {
-                    product.DataInserimento =DateTime.Now; 
+                    product.DataInserimento = DateTime.Now;
                 }
+
                 Db.Prodotti.Add(product);
-            
             }
             else
             {
-                var existingProduct =await Db.Prodotti
-                    .FirstOrDefaultAsync(p =>p.Id == product.Id);
-
-                if( existingProduct is null)
-                {
-                    errorMessage = "prodotto non trovato";
-                    return;
-                }
-
-                
                 existingProduct.Nome = product.Nome;
-
                 existingProduct.Categoria = product.Categoria;
-
+                existingProduct.RepartoPreparazione = product.RepartoPreparazione;
                 existingProduct.Descrizione = product.Descrizione;
-
                 existingProduct.Prezzo = product.Prezzo;
-
                 existingProduct.QuantitaMagazzino = product.QuantitaMagazzino;
-
-                
-
+                existingProduct.ImmagineUrl = imageUrl;
                 existingProduct.Personalizzabile = product.Personalizzabile;
-
                 existingProduct.Disponibile = product.Disponibile;
-
-
-           
             }
 
             await Db.SaveChangesAsync();
-            
+            productSaved = true;
             ResetForm();
-            
             await LoadProductsAsync();
+
+            if (!string.Equals(oldImageUrl, imageUrl, StringComparison.Ordinal))
+            {
+                await DeleteProductImageIfUnusedAsync(oldImageUrl, product.Id);
+            }
         }
         catch (Exception ex)
         {
-            errorMessage = "Errore durante il salvataggio del prodotto.";
+            errorMessage = productSaved
+                ? "Prodotto salvato, ma non è stato possibile completare la gestione della foto precedente."
+                : "Errore durante il salvataggio del prodotto.";
             Console.Error.WriteLine(ex);
+            if (!productSaved && uploadedImageUrl is not null)
+            {
+                try
+                {
+                    DeleteProductImageFile(uploadedImageUrl);
+                }
+                catch (Exception cleanupException)
+                {
+                    Console.Error.WriteLine(cleanupException);
+                }
+            }
+        }
+    }
+
+    private async Task<string> SaveProductImageAsync(IBrowserFile image)
+    {
+        var extension = Path.GetExtension(image.Name).ToLowerInvariant();
+        if (image.Size is <= 0 or > MaxImageSize || !IsSupportedImageExtension(extension))
+        {
+            throw new InvalidDataException("Carica un'immagine JPG, PNG o WebP non più grande di 5 MB.");
+        }
+
+        await using var input = image.OpenReadStream(MaxImageSize);
+        await using var buffer = new MemoryStream((int)image.Size);
+        await input.CopyToAsync(buffer);
+        var content = buffer.ToArray();
+        if (!HasValidImageSignature(content, extension))
+        {
+            throw new InvalidDataException("Il file selezionato non è un'immagine valida del formato dichiarato.");
+        }
+
+        var directory = ProductImagesDirectory;
+        Directory.CreateDirectory(directory);
+
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var imageUrl = $"/uploads/products/{fileName}";
+        var imagePath = Path.Combine(directory, fileName);
+        try
+        {
+            await File.WriteAllBytesAsync(imagePath, content);
+            return imageUrl;
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(imagePath))
+                {
+                    File.Delete(imagePath);
+                }
+            }
+            catch (Exception cleanupException)
+            {
+                Console.Error.WriteLine(cleanupException);
+            }
+
+            throw;
+        }
+    }
+
+    private static bool IsSupportedImageExtension(string extension) =>
+        extension is ".jpg" or ".jpeg" or ".png" or ".webp";
+
+    private static bool HasValidImageSignature(byte[] content, string extension) =>
+        extension switch
+        {
+            ".jpg" or ".jpeg" => content.Length >= 3
+                && content[0] == 0xFF && content[1] == 0xD8 && content[2] == 0xFF,
+            ".png" => content.Length >= 8
+                && content[0] == 0x89 && content[1] == 0x50 && content[2] == 0x4E && content[3] == 0x47
+                && content[4] == 0x0D && content[5] == 0x0A && content[6] == 0x1A && content[7] == 0x0A,
+            ".webp" => content.Length >= 12
+                && content[0] == (byte)'R' && content[1] == (byte)'I' && content[2] == (byte)'F' && content[3] == (byte)'F'
+                && content[8] == (byte)'W' && content[9] == (byte)'E' && content[10] == (byte)'B' && content[11] == (byte)'P',
+            _ => false
+        };
+
+    private async Task DeleteProductImageIfUnusedAsync(string? imageUrl, int currentProductId)
+    {
+        var imagePath = GetManagedProductImagePath(imageUrl);
+        if (imagePath is null)
+        {
+            return;
+        }
+
+        var stillUsed = await Db.Prodotti
+            .AsNoTracking()
+            .AnyAsync(p => p.Id != currentProductId && p.ImmagineUrl == imageUrl);
+        if (!stillUsed && File.Exists(imagePath))
+        {
+            File.Delete(imagePath);
+        }
+    }
+
+    private void DeleteProductImageFile(string imageUrl)
+    {
+        var imagePath = GetManagedProductImagePath(imageUrl);
+        if (imagePath is not null && File.Exists(imagePath))
+        {
+            File.Delete(imagePath);
+        }
+    }
+
+    private string? GetManagedProductImagePath(string? imageUrl)
+    {
+        const string imagePrefix = "/uploads/products/";
+        if (string.IsNullOrWhiteSpace(imageUrl) || !imageUrl.StartsWith(imagePrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var fileName = imageUrl[imagePrefix.Length..];
+        if (string.IsNullOrWhiteSpace(fileName)
+            || !string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal)
+            || !IsSupportedImageExtension(Path.GetExtension(fileName).ToLowerInvariant()))
+        {
+            return null;
+        }
+
+        return Path.Combine(ProductImagesDirectory, fileName);
+    }
+
+    private string ProductImagesDirectory
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Environment.WebRootPath))
+            {
+                throw new InvalidOperationException("La cartella wwwroot non è configurata.");
+            }
+
+            return Path.Combine(Environment.WebRootPath, "uploads", "products");
         }
     }
 
@@ -246,9 +417,17 @@
                 Db.Prodotti.Remove(prodotto);
 
                 await Db.SaveChangesAsync();
-              
-
                 await LoadProductsAsync();
+
+                try
+                {
+                    await DeleteProductImageIfUnusedAsync(prodotto.ImmagineUrl, id);
+                }
+                catch (Exception ex)
+                {
+                    errorMessage = "Prodotto eliminato, ma non è stato possibile rimuovere la foto dal server.";
+                    Console.Error.WriteLine(ex);
+                }
 
             }
             catch (Exception ex)
@@ -261,6 +440,8 @@
     private void ResetForm()
     {
         editingProduct = new Prodotto();
+        selectedImage = null;
+        removeCurrentImage = false;
         showForm =false;
     }
 }

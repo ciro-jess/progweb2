@@ -2,6 +2,7 @@
 @attribute [Authorize(Roles = "Cliente")]
 
 @using System.Security.Claims
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using OnlineShop.Data.Entities
@@ -31,14 +32,17 @@
 
     <EditForm Model="form" OnValidSubmit="SalvaPrenotazione">
         <DataAnnotationsValidator />
+        <ValidationSummary />
         <section class="prenotazione-form">
             <div class="prenotazione-form__field">
                 <label for="data-prenotazione">Data e ora</label>
-                <InputDate id="data-prenotazione" @bind-Value="form.DataPrenotazione" Type="InputDateType.DateTimeLocal" class="form-control" />
+                <InputDate id="data-prenotazione" @bind-Value="form.DataPrenotazione" Type="InputDateType.DateTimeLocal" min="@MinDateTimeLocal" class="form-control" />
+                <ValidationMessage For="@(() => form.DataPrenotazione)" />
             </div>
             <div class="prenotazione-form__field">
                 <label for="numero-persone">Numero persone</label>
                 <InputNumber id="numero-persone" @bind-Value="form.NumeroPersone" class="form-control" min="1" max="20" />
+                <ValidationMessage For="@(() => form.NumeroPersone)" />
             </div>
             <div class="prenotazione-form__field prenotazione-form__field--full">
                 <label for="note-prenotazione">Note</label>
@@ -89,6 +93,17 @@
                         {
                             <p>@prenotazione.Note</p>
                         }
+                        @if (prenotazione.Stato == "InAttesa" && prenotazione.DataPrenotazione > DateTime.Now)
+                        {
+                            <div class="prenotazione-card__actions">
+                                <button type="button"
+                                        class="btn btn-outline-danger"
+                                        disabled="@annullamentiInCorso.Contains(prenotazione.Id)"
+                                        @onclick="() => AnnullaPrenotazione(prenotazione.Id)">
+                                    @(annullamentiInCorso.Contains(prenotazione.Id) ? "Annullamento..." : "Annulla richiesta")
+                                </button>
+                            </div>
+                        }
                     </article>
                 }
             </div>
@@ -107,6 +122,9 @@
     private bool isSaving;
     private string? successMessage;
     private string? errorMessage;
+    private readonly HashSet<int> annullamentiInCorso = new();
+
+    private string MinDateTimeLocal => DateTime.Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm");
 
     protected override async Task OnInitializedAsync()
     {
@@ -115,6 +133,11 @@
 
     private async Task SalvaPrenotazione()
     {
+        if (isSaving)
+        {
+            return;
+        }
+
         successMessage = null;
         errorMessage = null;
 
@@ -131,13 +154,15 @@
         }
 
         isSaving = true;
+        var prenotazioneSalvata = false;
         try
         {
             var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
             var email = authState.User.FindFirstValue(ClaimTypes.Email) ?? authState.User.Identity?.Name;
+            email = email?.Trim().ToLowerInvariant();
             var utente = string.IsNullOrWhiteSpace(email)
                 ? null
-                : await Db.Utenti.FirstOrDefaultAsync(u => u.Email.ToLower() == email.Trim().ToLower());
+                : await Db.Utenti.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
 
             if (utente is null)
             {
@@ -157,14 +182,27 @@
             Db.Prenotazioni.Add(prenotazione);
 
             await Db.SaveChangesAsync();
-            await Notifications.SendReservationCreatedAsync(prenotazione);
-            successMessage = "Richiesta inviata. Ti confermeremo la disponibilità del tavolo.";
+            prenotazioneSalvata = true;
             form.Note = string.Empty;
+            form.DataPrenotazione = DateTime.Now.AddDays(1).Date.AddHours(20);
             await CaricaPrenotazioni();
+
+            try
+            {
+                await Notifications.SendReservationCreatedAsync(prenotazione);
+                successMessage = "Richiesta registrata. Ti abbiamo inviato un'email di conferma della ricezione.";
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                errorMessage = "La richiesta è stata registrata, ma non è stato possibile inviare l'email. Contatta il locale per verificarla.";
+            }
         }
         catch (Exception ex)
         {
-            errorMessage = "Non è stato possibile inviare la richiesta. Riprova tra poco.";
+            errorMessage = prenotazioneSalvata
+                ? "La richiesta è stata registrata, ma si è verificato un problema durante il completamento."
+                : "Non è stato possibile registrare la richiesta. Riprova tra poco.";
             Console.Error.WriteLine(ex);
         }
         finally
@@ -173,27 +211,118 @@
         }
     }
 
-    private async Task CaricaPrenotazioni()
+    private async Task AnnullaPrenotazione(int prenotazioneId)
     {
-        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        var email = authState.User.FindFirstValue(ClaimTypes.Email) ?? authState.User.Identity?.Name;
-        if (string.IsNullOrWhiteSpace(email))
+        if (!annullamentiInCorso.Add(prenotazioneId))
         {
             return;
         }
 
-        var utenteId = await Db.Utenti
-            .Where(u => u.Email.ToLower() == email.Trim().ToLower())
-            .Select(u => (int?)u.Id)
-            .FirstOrDefaultAsync();
+        successMessage = null;
+        errorMessage = null;
+        var prenotazioneAnnullata = false;
 
-        if (utenteId.HasValue)
+        try
         {
-            prenotazioni = await Db.Prenotazioni
-                .Where(p => p.UtenteId == utenteId.Value)
-                .OrderByDescending(p => p.DataPrenotazione)
-                .Take(10)
-                .ToListAsync();
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var email = authState.User.FindFirstValue(ClaimTypes.Email) ?? authState.User.Identity?.Name;
+            email = email?.Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                errorMessage = "Non è stato possibile identificare il tuo profilo.";
+                return;
+            }
+
+            var utenteId = await Db.Utenti
+                .Where(u => u.Email.ToLower() == email)
+                .Select(u => (int?)u.Id)
+                .FirstOrDefaultAsync();
+
+            if (!utenteId.HasValue)
+            {
+                errorMessage = "Non è stato possibile identificare il tuo profilo.";
+                return;
+            }
+
+            var prenotazione = await Db.Prenotazioni
+                .Include(p => p.Utente)
+                .FirstOrDefaultAsync(p => p.Id == prenotazioneId && p.UtenteId == utenteId.Value);
+
+            if (prenotazione is null)
+            {
+                errorMessage = "La prenotazione non è stata trovata.";
+                return;
+            }
+
+            if (prenotazione.Stato != "InAttesa" || prenotazione.DataPrenotazione <= DateTime.Now)
+            {
+                errorMessage = "Puoi annullare solo le richieste in attesa con data futura.";
+                await CaricaPrenotazioni();
+                return;
+            }
+
+            prenotazione.Stato = "Annullata";
+            await Db.SaveChangesAsync();
+            prenotazioneAnnullata = true;
+            await CaricaPrenotazioni();
+
+            try
+            {
+                await Notifications.SendReservationStatusAsync(prenotazione);
+                successMessage = "Richiesta annullata. Ti abbiamo inviato un'email di aggiornamento.";
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                errorMessage = "Richiesta annullata, ma non è stato possibile inviare l'email di aggiornamento.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = prenotazioneAnnullata
+                ? "Richiesta annullata, ma si è verificato un problema durante l'invio dell'aggiornamento."
+                : "Non è stato possibile annullare la richiesta.";
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            annullamentiInCorso.Remove(prenotazioneId);
+        }
+    }
+
+    private async Task CaricaPrenotazioni()
+    {
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var email = authState.User.FindFirstValue(ClaimTypes.Email) ?? authState.User.Identity?.Name;
+            email = email?.Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return;
+            }
+
+            var utenteId = await Db.Utenti
+                .Where(u => u.Email.ToLower() == email)
+                .Select(u => (int?)u.Id)
+                .FirstOrDefaultAsync();
+
+            if (utenteId.HasValue)
+            {
+                var now = DateTime.Now;
+                prenotazioni = await Db.Prenotazioni
+                    .AsNoTracking()
+                    .Where(p => p.UtenteId == utenteId.Value)
+                    .OrderBy(p => p.DataPrenotazione < now)
+                    .ThenBy(p => p.DataPrenotazione)
+                    .Take(10)
+                    .ToListAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Non è stato possibile caricare le tue prenotazioni.";
+            Console.Error.WriteLine(ex);
         }
     }
 
@@ -202,19 +331,25 @@
         "Confermata" => "confirmed",
         "Rifiutata" => "rejected",
         "Completata" => "completed",
+        "Annullata" => "cancelled",
         _ => "pending"
     };
 
     private static string GetStatoLabel(string stato) => stato switch
     {
         "InAttesa" => "In attesa",
+        "Annullata" => "Annullata",
         _ => stato
     };
 
     private sealed class PrenotazioneForm
     {
         public DateTime DataPrenotazione { get; set; }
+
+        [Range(1, 20, ErrorMessage = "Il numero di persone deve essere compreso tra 1 e 20.")]
         public int NumeroPersone { get; set; }
+
+        [StringLength(500, ErrorMessage = "Le note non possono superare i 500 caratteri.")]
         public string? Note { get; set; }
     }
 }

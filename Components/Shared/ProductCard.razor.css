@@ -5,23 +5,23 @@
     justify-content: space-between;
     min-height: 100%;
     border: 1px solid var(--food-line);
-    border-radius: 12px;
+    border-radius: 1.1rem;
     background: var(--food-paper, #fffdf8);
-    box-shadow: 0 8px 24px rgba(31, 41, 51, .08);
+    box-shadow: var(--food-shadow);
     transition: transform .2s ease, box-shadow .2s ease;
     overflow: hidden;
 }
 
 .product-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 14px 30px rgba(31, 41, 51, .15);
+    box-shadow: 0 18px 34px rgba(65, 39, 23, .15);
 }
 
 .product-card__image {
     position: relative;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    background: linear-gradient(135deg, #e5ece8, #f7f3ea);
+    background: linear-gradient(135deg, #ffe3a8, #f8c5a5);
 }
 
 .product-card__image img {
@@ -76,7 +76,7 @@
     flex-direction: column;
     gap: 0.6rem;
     flex: 1;
-    padding: 1.1rem 1.25rem 1.25rem;
+    padding: 1.1rem 1.15rem 1.2rem;
 }
 
 .product-card__title {
@@ -113,18 +113,32 @@
     margin-top: auto;
     align-self: flex-start;
     border: 1px solid var(--food-red);
-    border-radius: .45rem;
+    border-radius: .65rem;
     padding: 0.7rem 1rem;
     background: var(--food-red);
     color: #fff;
     cursor: pointer;
     font-weight: 600;
-    transition: background .2s ease, border-color .2s ease;
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
 }
 
 .product-card__button:hover {
     background: var(--food-red-dark);
     border-color: var(--food-red-dark);
+    transform: translateY(-1px);
+}
+
+.product-card__button + .product-card__button {
+    margin-top: .5rem;
+    border-color: var(--food-line);
+    background: var(--food-paper);
+    color: var(--food-charcoal);
+}
+
+.product-card__button + .product-card__button:hover {
+    border-color: var(--food-red);
+    background: #fff0e9;
+    color: var(--food-red-dark);
 }
 
 .product-card__button:disabled {
@@ -134,7 +148,15 @@
 
 @media (max-width: 768px) {
     .product-card {
-        border-radius: 10px;
+        border-radius: 1rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .product-card,
+        .product-card__image img,
+        .product-card__button {
+            transition: none;
+        }
     }
 
     .product-card__title {

@@ -15,6 +15,10 @@ public class ProdottoViewModel
     [StringLength(50, ErrorMessage = "La categoria non può superare 50 caratteri.")]
     public string Categoria { get; set; } = string.Empty;
 
+    [Required]
+    [RegularExpression("^(Cucina|Kebabberia)$", ErrorMessage = "Seleziona un reparto valido.")]
+    public string RepartoPreparazione { get; set; } = "Cucina";
+
     [StringLength(500, ErrorMessage = "La descrizione non può superare 500 caratteri.")]
     public string? Descrizione { get; set; }
 
@@ -37,6 +41,7 @@ public class ProdottoViewModel
             Id = prodotto.Id,
             Nome = prodotto.Nome,
             Categoria = prodotto.Categoria,
+            RepartoPreparazione = prodotto.RepartoPreparazione,
             Descrizione = prodotto.Descrizione,
             Prezzo = prodotto.Prezzo,
             QuantitaMagazzino = prodotto.QuantitaMagazzino,
@@ -53,6 +58,7 @@ public class ProdottoViewModel
             Id = Id,
             Nome = Nome,
             Categoria = Categoria,
+            RepartoPreparazione = RepartoPreparazione,
             Descrizione = Descrizione,
             Prezzo = Prezzo,
             QuantitaMagazzino = QuantitaMagazzino,
@@ -66,6 +72,7 @@ public class ProdottoViewModel
     {
         prodotto.Nome = Nome;
         prodotto.Categoria = Categoria;
+        prodotto.RepartoPreparazione = RepartoPreparazione;
         prodotto.Descrizione = Descrizione;
         prodotto.Prezzo = Prezzo;
         prodotto.QuantitaMagazzino = QuantitaMagazzino;

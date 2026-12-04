@@ -41,7 +41,7 @@ public sealed class OrderNotificationService(
         var recipient = prenotazione.Utente?.Email;
         if (string.IsNullOrWhiteSpace(recipient))
         {
-            return Task.CompletedTask;
+            throw new InvalidOperationException("La prenotazione non contiene l'indirizzo email del cliente.");
         }
 
         var date = Encode(prenotazione.DataPrenotazione.ToString("dddd dd MMMM yyyy alle HH:mm"));
@@ -52,7 +52,8 @@ public sealed class OrderNotificationService(
             $"<h1>Richiesta ricevuta</h1><p>Abbiamo ricevuto la tua richiesta per <strong>{date}</strong>.</p><p>Persone: <strong>{prenotazione.NumeroPersone}</strong></p><p>Stato: <strong>{status}</strong></p><p>Ti invieremo una nuova email quando la prenotazione sarà confermata.</p>",
             null,
             null,
-            cancellationToken);
+            cancellationToken,
+            requireDelivery: true);
     }
 
     public Task SendReservationStatusAsync(Prenotazione prenotazione, CancellationToken cancellationToken = default)
@@ -60,7 +61,7 @@ public sealed class OrderNotificationService(
         var recipient = prenotazione.Utente?.Email;
         if (string.IsNullOrWhiteSpace(recipient))
         {
-            return Task.CompletedTask;
+            throw new InvalidOperationException("La prenotazione non contiene l'indirizzo email del cliente.");
         }
 
         var tableText = prenotazione.NumeroTavolo.HasValue
@@ -75,7 +76,8 @@ public sealed class OrderNotificationService(
             $"<h1>Aggiornamento prenotazione</h1><p>La tua prenotazione del <strong>{reservationDate}</strong> è ora <strong>{reservationStatus}</strong>.</p>{tableText}",
             null,
             null,
-            cancellationToken);
+            cancellationToken,
+            requireDelivery: true);
     }
 
     public Task SendOrderStatusAsync(Ordine ordine, CancellationToken cancellationToken = default)
@@ -106,11 +108,17 @@ public sealed class OrderNotificationService(
         string html,
         byte[]? attachment,
         string? attachmentName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool requireDelivery = false)
     {
         if (!settings.Enabled || string.IsNullOrWhiteSpace(settings.Host) || string.IsNullOrWhiteSpace(settings.FromAddress))
         {
             logger.LogWarning("Invio email non configurato. Destinatario: {Recipient}, oggetto: {Subject}", recipient, subject);
+            if (requireDelivery)
+            {
+                throw new InvalidOperationException("Il servizio email non è configurato per inviare notifiche di prenotazione.");
+            }
+
             return;
         }
 
@@ -142,6 +150,10 @@ public sealed class OrderNotificationService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Invio email fallito. Destinatario: {Recipient}, oggetto: {Subject}", recipient, subject);
+            if (requireDelivery)
+            {
+                throw;
+            }
         }
     }
 
@@ -162,21 +174,62 @@ public sealed class OrderNotificationService(
                 column.Item().Text($"Data: {ordine.DataOrdine:dd/MM/yyyy HH:mm}");
                 column.Item().Text($"Cliente: {ordine.Utente?.NomeCompleto ?? ordine.Utente?.Email ?? "Cliente"}");
                 column.Item().Text($"Ritiro: {ordine.ModalitaRitiro}");
-                column.Item().LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
-                foreach (var item in ordine.OrdineProdotti)
+                if (ordine.ModalitaRitiro == "A casa"
+                    && !string.IsNullOrWhiteSpace(ordine.ViaConsegna)
+                    && !string.IsNullOrWhiteSpace(ordine.NumeroCivicoConsegna))
                 {
-                    column.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text($"{item.Quantita} x {item.Prodotto?.Nome ?? "Prodotto"}");
-                        row.ConstantItem(90).AlignRight().Text($"{item.PrezzoUnitario * item.Quantita:C}");
-                    });
+                    column.Item().Text($"Indirizzo consegna: {ordine.ViaConsegna}, {ordine.NumeroCivicoConsegna}")
+                        .Bold();
                 }
+
+                column.Item().LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
+
+                var reparti = new[] { "Cucina", "Kebabberia" };
+                foreach (var reparto in reparti)
+                {
+                    var articoli = ordine.OrdineProdotti
+                        .Where(item => string.Equals(
+                            GetPreparationDepartment(item),
+                            reparto,
+                            StringComparison.Ordinal))
+                        .ToList();
+                    if (articoli.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    column.Item().PaddingTop(8).Text(reparto.ToUpperInvariant())
+                        .FontSize(14).Bold().FontColor(Colors.Teal.Darken2);
+
+                    foreach (var item in articoli)
+                    {
+                        column.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(itemColumn =>
+                            {
+                                itemColumn.Item().Text($"{item.Quantita} x {item.Prodotto?.Nome ?? "Prodotto"}");
+                                if (!string.IsNullOrWhiteSpace(item.OpzioniSelezionate))
+                                {
+                                    itemColumn.Item().Text($"Scelte: {item.OpzioniSelezionate}")
+                                        .FontSize(9).FontColor(Colors.Grey.Darken1);
+                                }
+                            });
+                            row.ConstantItem(90).AlignRight().Text($"{item.PrezzoUnitario * item.Quantita:C}");
+                        });
+                    }
+                }
+
                 column.Item().LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
                 column.Item().AlignRight().Text($"Totale: {ordine.Totale:C}").FontSize(15).Bold();
             });
             page.Footer().AlignCenter().Text("Grazie per aver scelto Ottava Meraviglia");
         })).GeneratePdf();
     }
+
+    private static string GetPreparationDepartment(OrdineProdotto item) =>
+        string.Equals(item.Prodotto?.RepartoPreparazione, "Kebabberia", StringComparison.OrdinalIgnoreCase)
+            ? "Kebabberia"
+            : "Cucina";
 }
 
 public interface IOrderNotificationService

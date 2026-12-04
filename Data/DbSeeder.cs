@@ -334,6 +334,7 @@ public static class DbSeeder
             {
                 Nome = "Kebab Classico",
                 Categoria = "Kebab",
+                RepartoPreparazione = "Kebabberia",
                 Prezzo = 8.50m,
                 QuantitaMagazzino = 20,
                 Disponibile = true,
@@ -345,6 +346,7 @@ public static class DbSeeder
             {
                 Nome = "Kebab Vegano",
                 Categoria = "Kebab",
+                RepartoPreparazione = "Kebabberia",
                 Prezzo = 9.00m,
                 QuantitaMagazzino = 15,
                 Disponibile = true,

@@ -8,9 +8,9 @@
 .utenti-hero {
     padding: 1.5rem;
     border-radius: 1rem;
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    background: linear-gradient(115deg, #30231e 0%, #563022 100%);
     color: #fff;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 24px rgba(92, 48, 27, 0.16);
 }
 
 .utenti-eyebrow {
@@ -19,7 +19,7 @@
     font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: #cbd5e1;
+    color: var(--food-mustard);
 }
 
 .utenti-hero h1 {
@@ -35,16 +35,16 @@
 
 .Utenti-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 1rem;
 }
 
 .utenti-state {
     padding: 1rem 1.1rem;
     border-radius: 0.8rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    color: #334155;
+    background: var(--food-paper);
+    border: 1px solid var(--food-line);
+    color: var(--food-charcoal);
 }
 
 .utenti-state--error {
@@ -54,9 +54,9 @@
 }
 
 .utenti-state--loading {
-    background: #fdf4ff;
-    border-color: #e9d5ff;
-    color: #7c3aed;
+    background: #fff0c7;
+    border-color: #f0d27a;
+    color: #8a5c00;
 }
 
 @media (max-width: 768px) {

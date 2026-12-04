@@ -2,16 +2,17 @@
     display: flex;
     flex-direction: column;
     gap: clamp(1rem, 2vw, 1.5rem);
-    padding: clamp(.5rem, 2vw, 1.25rem) 0 2.5rem;
+    padding: .25rem 0 2.5rem;
 }
 
 .catalogo-hero {
     padding: clamp(1.35rem, 4vw, 2.5rem);
-    border-radius: 12px;
-    background: linear-gradient(120deg, #1f2933 0%, #28575a 65%, #e4573d 100%);
+    border-radius: 1.25rem;
+    background: linear-gradient(115deg, #30231e 0%, #563022 52%, #c83d28 100%);
     color: #fff;
-    box-shadow: 0 14px 28px rgba(31, 41, 51, 0.18);
-    border-left: 7px solid var(--food-mustard);
+    box-shadow: 0 14px 30px rgba(92, 48, 27, 0.2);
+    border-left: 6px solid var(--food-mustard);
+    overflow: hidden;
 }
 
 .catalogo-eyebrow {
@@ -20,7 +21,7 @@
     font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: #ffe09a;
+    color: var(--food-mustard);
 }
 
 .catalogo-hero h1 {
@@ -43,7 +44,7 @@
 
 .catalogo-state {
     padding: 1rem 1.25rem;
-    border-radius: 8px;
+    border-radius: 1rem;
     background: var(--food-paper);
     color: var(--food-charcoal);
     border: 1px solid var(--food-line);
@@ -63,14 +64,20 @@
 
 @media (max-width: 768px) {
     .catalogo-hero {
-        padding: 1.25rem;
-    }
-
-    .catalogo-grid {
-        grid-template-columns: 1fr;
+        padding: 1.4rem;
     }
 
     .catalogo-hero h1 {
         line-height: 1.08;
+    }
+
+    @media (max-width: 480px) {
+        .catalogo-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .catalogo-page {
+        padding-top: 0;
     }
 }

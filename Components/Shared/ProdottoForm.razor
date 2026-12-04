@@ -20,6 +20,14 @@
                 <ValidationMessage For="@(() => Product.Categoria)" />
             </div>
 
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="reparto-preparazione">Reparto di preparazione</label>
+                <InputSelect id="reparto-preparazione" class="form-select" @bind-Value="Product.RepartoPreparazione">
+                    <option value="Cucina">Cucina</option>
+                    <option value="Kebabberia">Kebabberia</option>
+                </InputSelect>
+            </div>
+
             <div class="col-12">
                 <label class="form-label">Descrizione</label>
                 <InputTextArea class="form-control" @bind-Value="Product.Descrizione" />
@@ -27,10 +35,41 @@
             </div>
 
             <div class="col-12">
-                <label class="form-label" for="fotoCibo">seleziona una foto</label>
-                <InputFile id="fotoCibo" @bind-value="Product.ImmagineUrl" />
-                <ValidationMessage For="@(() => Product.ImmagineUrl)" />
+                <label class="form-label" for="fotoCibo">Foto della pietanza</label>
+                <InputFile id="fotoCibo"
+                           OnChange="HandleImageSelectedAsync"
+                           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                           class="form-control" />
+                <small class="form-text text-muted">JPG, PNG o WebP; massimo 5 MB.</small>
 
+                @if (SelectedImage is not null)
+                {
+                    <p class="prodotto-image-message">Nuova foto selezionata: @SelectedImage.Name</p>
+                }
+                else if (RemoveCurrentImage)
+                {
+                    <p class="prodotto-image-message">La foto attuale verrà rimossa al salvataggio.</p>
+                }
+                else if (!string.IsNullOrWhiteSpace(Product.ImmagineUrl))
+                {
+                    <div class="prodotto-image-preview">
+                        <img src="@Product.ImmagineUrl" alt="Foto attuale di @Product.Nome" />
+                        <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RemoveImageAsync">
+                            Rimuovi foto
+                        </button>
+                    </div>
+                }
+
+                @if (RemoveCurrentImage)
+                {
+                    <button type="button" class="btn btn-sm btn-link px-0" @onclick="RestoreImageAsync">
+                        Mantieni la foto attuale
+                    </button>
+                }
+                @if (!string.IsNullOrWhiteSpace(imageError))
+                {
+                    <p class="text-danger" role="alert">@imageError</p>
+                }
             </div>
 
             <div class="col-12 col-md-4">
@@ -83,11 +122,68 @@
     [Parameter]
     public EventCallback OnCancel { get; set; }
 
+    [Parameter]
+    public IBrowserFile? SelectedImage { get; set; }
+
+    [Parameter]
+    public EventCallback<IBrowserFile?> SelectedImageChanged { get; set; }
+
+    [Parameter]
+    public bool RemoveCurrentImage { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> RemoveCurrentImageChanged { get; set; }
+
     private EditContext? editContext;
+    private string? imageError;
 
     protected override void OnParametersSet()
     {
-        editContext = new EditContext(Product);
+        if (editContext is null || !ReferenceEquals(editContext.Model, Product))
+        {
+            editContext = new EditContext(Product);
+        }
+    }
+
+    private async Task HandleImageSelectedAsync(InputFileChangeEventArgs args)
+    {
+        imageError = null;
+        var image = args.File;
+        var extension = Path.GetExtension(image.Name);
+        var supportedExtension = extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".png", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".webp", StringComparison.OrdinalIgnoreCase);
+
+        if (!supportedExtension)
+        {
+            imageError = "Seleziona un'immagine JPG, PNG o WebP.";
+            await SelectedImageChanged.InvokeAsync(null);
+            return;
+        }
+
+        if (image.Size > 5 * 1024 * 1024)
+        {
+            imageError = "L'immagine non può superare i 5 MB.";
+            await SelectedImageChanged.InvokeAsync(null);
+            return;
+        }
+
+        await SelectedImageChanged.InvokeAsync(image);
+        await RemoveCurrentImageChanged.InvokeAsync(false);
+    }
+
+    private async Task RemoveImageAsync()
+    {
+        imageError = null;
+        await SelectedImageChanged.InvokeAsync(null);
+        await RemoveCurrentImageChanged.InvokeAsync(true);
+    }
+
+    private async Task RestoreImageAsync()
+    {
+        imageError = null;
+        await RemoveCurrentImageChanged.InvokeAsync(false);
     }
 
     private async Task HandleValidSubmitAsync()

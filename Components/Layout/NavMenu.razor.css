@@ -1,29 +1,30 @@
 .navbar-toggler {
     appearance: none;
     cursor: pointer;
-    width: 3.5rem;
+    width: 2.75rem;
     height: 2.5rem;
     color: white;
     position: absolute;
     top: 0.5rem;
     right: 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.75rem rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 198, 66, .55);
+    border-radius: .65rem;
+    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255,255,255,0.9%29' stroke-linecap='round' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.5rem rgba(255, 255, 255, .08);
 }
 
 .navbar-toggler:checked {
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: rgba(255, 198, 66, .22);
 }
 
 .top-row {
     min-height: 3.5rem;
-    background-color: #1f2933;
+    background-color: #30231e;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .navbar-brand {
-    font-size: 1.3rem;
-    color: #f7f3ea;
+    font-size: clamp(1.15rem, 4vw, 1.35rem);
+    color: var(--food-mustard);
     letter-spacing: 0.02em;
 }
 
@@ -50,37 +51,38 @@
 }
 
 .nav-item {
-    font-size: 0.9rem;
-    padding-bottom: 0.5rem;
+    padding: 0 .65rem .3rem;
+    font-size: .92rem;
 }
 
     .nav-item:first-of-type {
-        padding-top: 1rem;
+        padding-top: .75rem;
     }
 
     .nav-item:last-of-type {
-        padding-bottom: 1rem;
+        padding-bottom: .75rem;
     }
 
     .nav-item ::deep .nav-link {
-        color: #d5e2df;
-        background: none;
+        min-height: 2.9rem;
+        padding: .65rem .85rem;
+        color: #f8eadd;
+        background: transparent;
         border: none;
-        border-radius: 8px;
-        height: 3rem;
+        border-radius: .75rem;
         display: flex;
         align-items: center;
-        line-height: 3rem;
+        line-height: 1.3;
         width: 100%;
     }
 
 .nav-item ::deep a.active {
-    background-color: #e4573d;
+    background: var(--food-red);
     color: white;
 }
 
 .nav-item ::deep .nav-link:hover {
-    background-color: rgba(15, 118, 110, 0.5);
+    background-color: rgba(255, 198, 66, .16);
     color: white;
 }
 
@@ -90,6 +92,28 @@
 
 .navbar-toggler:checked ~ .nav-scrollable {
     display: block;
+}
+
+.nav-section-title {
+    padding: .8rem 1rem .25rem;
+    color: #e7bd8c;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.nav-section-title p {
+    margin: 0;
+}
+
+.bi {
+    display: inline-block;
+    width: 1.2rem;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    margin-right: .7rem;
+    background-size: cover;
 }
 
 @media (min-width: 641px) {
@@ -103,6 +127,17 @@
 
         /* Allow sidebar to scroll for tall menus */
         height: calc(100vh - 3.5rem);
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 640.98px) {
+    .navbar-brand {
+        max-width: calc(100% - 3.5rem);
+    }
+
+    .nav-scrollable {
+        max-height: min(70vh, 32rem);
         overflow-y: auto;
     }
 }

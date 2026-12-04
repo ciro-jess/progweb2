@@ -40,6 +40,7 @@
             <span><strong>@prenotazioni.Count(p => p.Stato == "InAttesa")</strong> in attesa</span>
             <span><strong>@prenotazioni.Count(p => p.Stato == "Confermata")</strong> confermate</span>
             <span><strong>@prenotazioni.Count(p => p.Stato == "Rifiutata")</strong> rifiutate</span>
+            <span><strong>@prenotazioni.Count(p => p.Stato == "Annullata")</strong> annullate</span>
         </div>
         <div class="prenotazioni-toolbar">
             <label for="filtro-stato">Mostra</label>
@@ -49,6 +50,7 @@
                 <option value="Confermata">Confermate</option>
                 <option value="Rifiutata">Rifiutate</option>
                 <option value="Completata">Completate</option>
+                <option value="Annullata">Annullate</option>
             </select>
             <span class="prenotazioni-toolbar__count">@PrenotazioniVisibili.Count() visualizzate</span>
         </div>
@@ -81,6 +83,7 @@
                             <option value="Confermata">Confermata</option>
                             <option value="Rifiutata">Rifiutata</option>
                             <option value="Completata">Completata</option>
+                            <option value="Annullata">Annullata</option>
                         </select>
                         <label for="tavolo-@prenotazione.Id">Numero tavolo</label>
                         <InputNumber id="@($"tavolo-{prenotazione.Id}")" @bind-Value="prenotazione.NumeroTavolo" class="form-control" min="1" />
@@ -103,6 +106,10 @@
     private string statoFiltro = "Tutte";
     private readonly HashSet<int> salvataggiInCorso = new();
     private readonly Dictionary<int, (string Stato, int? Tavolo)> valoriOriginali = new();
+    private static readonly string[] StatiConsentiti =
+    {
+        "InAttesa", "Confermata", "Rifiutata", "Completata", "Annullata"
+    };
 
     private IEnumerable<Prenotazione> PrenotazioniVisibili => statoFiltro == "Tutte"
         ? prenotazioni
@@ -159,7 +166,21 @@
         salvataggiInCorso.Add(prenotazione.Id);
         try
         {
-            if (prenotazione.Stato == "Confermata" && (!prenotazione.NumeroTavolo.HasValue || prenotazione.NumeroTavolo < 1))
+            if (!StatiConsentiti.Contains(prenotazione.Stato, StringComparer.Ordinal))
+            {
+                RipristinaValoriOriginali(prenotazione);
+                errorMessage = "Seleziona uno stato valido per la prenotazione.";
+                return;
+            }
+
+            if (prenotazione.NumeroTavolo is < 1)
+            {
+                RipristinaValoriOriginali(prenotazione);
+                errorMessage = "Il numero del tavolo deve essere maggiore di zero.";
+                return;
+            }
+
+            if (prenotazione.Stato == "Confermata" && !prenotazione.NumeroTavolo.HasValue)
             {
                 RipristinaValoriOriginali(prenotazione);
                 errorMessage = "Per confermare una prenotazione devi assegnare un numero di tavolo.";
@@ -174,8 +195,8 @@
                     p.Id != prenotazione.Id &&
                     p.Stato == "Confermata" &&
                     p.NumeroTavolo == prenotazione.NumeroTavolo &&
-                    p.DataPrenotazione >= inizioFinestra &&
-                    p.DataPrenotazione <= fineFinestra);
+                    p.DataPrenotazione > inizioFinestra &&
+                    p.DataPrenotazione < fineFinestra);
 
                 if (tavoloOccupato)
                 {
@@ -186,9 +207,19 @@
             }
 
             await Db.SaveChangesAsync();
-            await Notifications.SendReservationStatusAsync(prenotazione);
             valoriOriginali[prenotazione.Id] = (prenotazione.Stato, prenotazione.NumeroTavolo);
             message = $"Prenotazione #{prenotazione.Id} aggiornata.";
+            try
+            {
+                await Notifications.SendReservationStatusAsync(prenotazione);
+                message += " Il cliente è stato avvisato via email.";
+            }
+            catch (Exception ex)
+            {
+                message = null;
+                errorMessage = "Prenotazione salvata, ma non è stato possibile inviare l'email al cliente.";
+                Console.Error.WriteLine(ex);
+            }
         }
         catch (Exception ex)
         {
@@ -215,6 +246,7 @@
         "Confermata" => "confirmed",
         "Rifiutata" => "rejected",
         "Completata" => "completed",
+        "Annullata" => "cancelled",
         _ => "pending"
     };
 

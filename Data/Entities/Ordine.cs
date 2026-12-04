@@ -22,6 +22,10 @@ namespace OnlineShop.Data.Entities
 
             public string ModalitaRitiro { get; set; } = "Al banco";
 
+            public string? ViaConsegna { get; set; }
+
+            public string? NumeroCivicoConsegna { get; set; }
+
             public string? NoteOrdine { get; set; }
 
             public DateTime DataOrdine { get; set; } = DateTime.Now;

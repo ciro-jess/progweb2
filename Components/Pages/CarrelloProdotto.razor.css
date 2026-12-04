@@ -6,7 +6,7 @@
     padding: 1.25rem;
     border: 1px solid var(--food-line);
     border-left: 5px solid var(--food-teal);
-    border-radius: 10px;
+    border-radius: 1rem;
     background: var(--food-paper);
 }
 
@@ -29,27 +29,37 @@
     gap: .45rem;
 }
 
+.ordine-opzioni__address {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(7rem, .45fr);
+    gap: .75rem;
+}
+
 @media (max-width: 700px) {
     .ordine-opzioni {
         grid-template-columns: 1fr;
         gap: 1rem;
+    }
+
+    .ordine-opzioni__address {
+        grid-template-columns: 1fr;
     }
 }
 .carrello-page {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    padding: 1rem 0 2rem;
+    padding: .25rem 0 2rem;
 }
 
 .carrello-page header {
     padding-bottom: 1rem;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    border-bottom: 2px solid var(--food-mustard);
 }
 
 .carrello-page header p {
     margin: 0 0 0.35rem;
-    color: #6b7280;
+    color: var(--food-muted);
 }
 
 .carrello-page header h1 {
@@ -60,13 +70,14 @@
 .carrello-page header > div p:last-child {
     margin: 0;
     max-width: 720px;
-    color: rgba(15, 23, 42, 0.75);
+    color: var(--food-muted);
     line-height: 1.6;
 }
 
 .carrello-page .card {
+    border: 1px solid var(--food-line);
     border-radius: 1rem;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--food-shadow);
 }
 
 .carrello-page .card h2 {
@@ -76,30 +87,30 @@
 .carrello-page .table-responsive {
     border-radius: 1rem;
     overflow: hidden;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+    box-shadow: var(--food-shadow);
 }
 
 .carrello-page .table {
     margin-bottom: 0;
     border-collapse: separate;
     border-spacing: 0;
-    background: #fff;
+    background: var(--food-paper);
 }
 
 .carrello-page .table th,
 .carrello-page .table td {
     vertical-align: middle;
-    border-color: #e5e7eb;
+    border-color: var(--food-line);
 }
 
 .carrello-page .table thead th {
-    background: #f8fafc;
-    color: #334155;
+    background: #fff0d3;
+    color: var(--food-charcoal);
     font-weight: 700;
 }
 
 .carrello-page .table tbody tr:hover {
-    background: rgba(99, 102, 241, 0.05);
+    background: rgba(22, 123, 104, .06);
 }
 
 .carrello-page .table td img {
@@ -107,7 +118,7 @@
     height: 72px;
     object-fit: cover;
     border-radius: 0.75rem;
-    border: 1px solid rgba(229, 231, 235, 0.8);
+    border: 1px solid var(--food-line);
 }
 
 .carrello-page .table td .fw-bold {
@@ -133,8 +144,8 @@
     gap: 1rem;
     padding: 1rem 1.25rem;
     border-radius: 1rem;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: #edf6e9;
+    border: 1px solid #c9dfbf;
 }
 
 .carrello-page .carrello-summary .fs-5 {
@@ -163,6 +174,14 @@
     .carrello-page .carrello-summary {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .carrello-page .table-responsive {
+        overflow-x: auto;
+    }
+
+    .carrello-page .table {
+        min-width: 650px;
     }
 
     .carrello-page .carrello-summary .text-end {
